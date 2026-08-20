@@ -1,0 +1,6 @@
+[submodule "cclab_movie_project"]
+	path = cclab_movie_project
+	url = ./cclab_movie_project
+[submodule "RoSE_Task_Code"]
+	path = RoSE_Task_Code
+	url = ./RoSE_Task_Code
