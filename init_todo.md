@@ -26,7 +26,7 @@ We have some double edged swords here: We have more freedom to make choices outs
 
 Code principles:
 - modular, extensible, simple interface: tough inheritable / updateable framework with simple surface
-- hard now (dev) easy later (exp running): use ridged deterministic tools like uv.lock or flake.lock, strict compilers (closer to rust the better), and good coding practices at the front: Hard, at home development in exchange for replicable and smooth experiment running. Also includes dep injection: a lot more code arch now, but creates a seperatation layer between home and in lab: I.e: one var name change in the hardware interface layer vs 14 fn profile changes across all files.
+- hard now (dev) easy later (exp running): use ridged deterministic tools like uv.lock or flake.lock, strict compilers (closer to rust the better), and good coding practices at the front: Hard, at home development in exchange for replicable and smooth experiment running. Also includes dep injection: a lot more code arch now, but creates a seperatation layer between home and in lab: I.e: one var name change in the hardware interface layer vs 14 fn profile changes across all files. Also: For agentic coding, go with the 'over design now' phi, cdint style.
 - FOSS: self explaintory
 - Literate: has onboarding, data analysis, replicability,
 - performant: justifiable or an improvement against exisiting code.
