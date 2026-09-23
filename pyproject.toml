@@ -64,8 +64,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Asserts and literal values are the point of a test.
-"tests/*" = ["S101", "PLR2004", "ANN", "D103", "INP001"]
+# Asserts and literal values are the point of a test. D101/D102 cover the small
+# fake classes that stand in for paradigms and backends: their names and the
+# test that uses them say what they are, and a docstring on each would be noise.
+"tests/*" = ["S101", "PLR2004", "ANN", "D101", "D102", "D103", "INP001"]
 # Declared stubs: arguments document the future signature (P11).
 "src/cclab_rig/eye/eyna.py" = ["ARG002"]
 "src/cclab_rig/rig/mcc.py" = ["ARG002"]
