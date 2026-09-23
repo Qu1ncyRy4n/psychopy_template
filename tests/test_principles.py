@@ -123,17 +123,20 @@ def test_no_threading_anywhere_in_the_library() -> None:
 def test_only_the_sink_modules_write_csv() -> None:
     """P8: every event enters through one function, every sample through one.
 
-    `csv` belongs to the two writers and to the CLI's `dump`, which reads. A
-    third module importing it means a second way into a data file, and then
-    there are two places to fix when the format changes.
+    The rule is about *appending*, not about the `csv` module -- reading is
+    unrestricted, which is why `cli.py` (dump) and `verify.py` may parse these
+    files freely. What must stay in one place per stream is the writing: a
+    second writer means two places to fix when the format changes, and one of
+    them gets missed.
     """
-    allowed = {"events.py", "samples.py", "cli.py"}
+    writers = {"csv.DictWriter", "csv.writer"}
+    allowed = {"events.py", "samples.py"}
     offenders = [
         str(path.relative_to(SRC))
         for path in modules(SRC)
-        if path.name not in allowed and "csv" in imported_names(path)
+        if path.name not in allowed and writers & attribute_calls(path)
     ]
-    assert not offenders, f"csv used outside the sinks and dump: {offenders}"
+    assert not offenders, f"a CSV writer outside the sinks: {offenders}"
 
 
 def test_fsm_is_the_only_writer_of_events() -> None:

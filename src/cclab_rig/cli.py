@@ -31,6 +31,7 @@ from cclab_rig.rig.codes import LineWordCodes
 from cclab_rig.rig.config import ENV_VAR, RigConfig, load_rig_config
 from cclab_rig.rig.dummy import DummyDigitalIO
 from cclab_rig.types import DEFAULT_GAP_MS, DEFAULT_MARGIN_MS, EventCode, Millis
+from cclab_rig.verify import verify_session
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from collections.abc import Sequence
@@ -236,6 +237,37 @@ def _cmd_dump(args: argparse.Namespace) -> int:
     return _OK
 
 
+def _cmd_session_verify(args: argparse.Namespace) -> int:
+    """Check a written session against the data contract."""
+    report = verify_session(Path(args.root))
+
+    print(f"session: {report.root}")
+    print(
+        f"  {report.n_trials} trial(s), {report.n_events} event(s), "
+        f"{report.n_samples} sample(s)"
+    )
+
+    if not report.problems:
+        print("ok")
+        return _OK
+
+    print()
+    # Fatal problems go to stderr so a pipeline can separate them, but stdout
+    # must be flushed first or the two streams interleave and the report reads
+    # bottom-up in a terminal.
+    sys.stdout.flush()
+    for problem in report.problems:
+        label = "FAIL" if problem.fatal else "warn"
+        stream = sys.stderr if problem.fatal else sys.stdout
+        print(f"  {label}  {problem.where}: {problem.what}", file=stream)
+
+    # Warnings are not failures by default. A real session is expensive, and
+    # conflating "imperfect" with "unusable" would push someone to ignore the
+    # tool entirely. --strict is there for CI, where the trade is reversed.
+    failed = not report.ok or (args.strict and report.problems)
+    return _FAILED if failed else _OK
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Assemble the argument parser."""
     parser = argparse.ArgumentParser(
@@ -284,6 +316,18 @@ def _build_parser() -> argparse.ArgumentParser:
     dump.add_argument("path")
     dump.add_argument("--limit", type=int, default=20, help="0 for all rows")
 
+    session_cmd = sub.add_parser("session", help="inspect a written session")
+    session_sub = session_cmd.add_subparsers(dest="session_command", required=True)
+    verify = session_sub.add_parser(
+        "verify", help="check a session against the data contract"
+    )
+    verify.add_argument("root", help="the task block directory, containing raw/")
+    verify.add_argument(
+        "--strict",
+        action="store_true",
+        help="treat warnings as failures too",
+    )
+
     return parser
 
 
@@ -296,6 +340,7 @@ _COMMANDS = {
     ("joystick", None): _cmd_joystick,
     ("doctor", None): _cmd_doctor,
     ("dump", None): _cmd_dump,
+    ("session", "verify"): _cmd_session_verify,
 }
 
 
@@ -311,8 +356,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         for this is someone at a rig, and a stack trace is not an instruction.
     """
     args = _build_parser().parse_args(argv)
-    key = (args.command, getattr(args, "config_command", None))
-    handler = _COMMANDS[key]
+    # Each group's sub-parser stores its choice under `<group>_command`, so the
+    # lookup is derived rather than enumerated. Hard-coding one group's
+    # attribute here is what made `session verify` a KeyError rather than a
+    # command.
+    sub = getattr(args, f"{args.command}_command", None)
+    handler = _COMMANDS[args.command, sub]
     try:
         return handler(args)
     except (CclabRigError, ValueError) as exc:
