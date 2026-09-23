@@ -22,11 +22,14 @@ uv run cclab code 5                   # emit event code 5 (= lines A and C)
 uv run cclab reward 200 -n 3          # three deliveries, 50 ms apart
 uv run cclab doctor --off-rig         # what is installed, what is not
 
-uv run python templates/minimal_fixation.py --dummy --trials 5
+uv run python templates/minimal_fixation.py --dummy --trials 5 --root /tmp/demo
+uv run cclab session verify /tmp/demo   # check it against the data contract
 ```
 
-The last one runs a complete session and writes `events.csv`, `samples.csv` and
-`session.json`. Every command above exercises the real code path; `cfg/dummy.txt`
+The last two run a complete session — writing `events.csv`, `samples.csv` and
+`session.json` — and then check it as an outside consumer would. `verify` is
+separate from the writers on purpose: a reader sharing code with the writer
+agrees with it by construction and so checks nothing. Every command above exercises the real code path; `cfg/dummy.txt`
 selects backends that record what they would have done instead of touching
 hardware. Dummy mode is a config file, never a code edit (P12).
 

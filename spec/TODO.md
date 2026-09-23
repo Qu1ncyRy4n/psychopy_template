@@ -66,7 +66,7 @@ retrofitted and every early file needs rewriting.
 - [x] **0.4** Decide and pin the Python version. `TOOLCHAIN.md` proposes 3.12;
       `RoSE` pins 3.10 and `mat_vs_py_bench` allows 3.11.
       *Verify:* `uv sync --locked` succeeds; `uv run python -V` matches.
-- [ ] **0.5** `tests/test_principles.py` — the rules that are assertions, not
+- [x] **0.5** `tests/test_principles.py` — the rules that are assertions, not
       prose: no module outside `events.py`/`samples.py` imports a concrete
       writer (P8); no backend import appears in `templates/` (P10); the
       beartype-decorated set excludes frame-loop modules (`TOOLCHAIN.md`).
@@ -177,7 +177,7 @@ command module contains logic absent from the API.
       exits 0; a test asserts the printed line matches the dummy call log.
 - [x] **2.4** `cclab dump`.
       *Verify:* round-trip a written `events.csv` and `samples.parquet`.
-- [ ] **2.5** `cclab session verify`.
+- [x] **2.5** `cclab session verify`.
       *Verify:* passes on a session written by the template task; fails with a
       named reason on a hand-corrupted copy.
 - [ ] **2.6** `cclab preflight` — port `mat_vs_py_bench/preflight.py`.
@@ -200,7 +200,7 @@ first-year grad student can read top to bottom.*
       `archive-ref/cclab-matlab-tools/pixdegcvt.m` first**; do not reinvent the
       conversion.
       *Verify:* deg↔pix round-trip against values computed from `pixdegcvt.m`.
-- [ ] **3.4** `README.md` for the repo — written last, describing what exists.
+- [x] **3.4** `README.md` for the repo — written last, describing what exists.
 
 ---
 
@@ -220,10 +220,10 @@ Independent of the stages; each is a small, standalone commit.
       already asserts multiple lines atomically, the MCC branch computes the
       bitmask, `cclabInitDIO.m:125` fixes bit order. Q4 shrinks to the
       strobe/latch question.
-- [ ] **P.5** `REFERENCES.md`: reference repos moved to `research/archive-ref/`;
+- [x] **P.5** `REFERENCES.md`: reference repos moved to `research/archive-ref/`;
       `cclab-matlab-tools` is now a standalone checkout **and** still a
       submodule inside `cclab_movie_project` — decide which is canonical.
-- [ ] **P.6** `ethological_salience_MM/TODO.md`: Q4 is mostly answered; rewrite
+- [x] **P.6** `ethological_salience_MM/TODO.md`: Q4 is mostly answered; rewrite
       it as the strobe question. Q5 is answered — `CCLabDataOrg` contains
       exactly two files, so there is no `build_recording_meta.py`; that absence
       is the FOSS opening.
