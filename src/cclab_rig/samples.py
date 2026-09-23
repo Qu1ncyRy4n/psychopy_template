@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Protocol, Self, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, Self, TextIO, runtime_checkable
 
 from cclab_rig.errors import StartupError
 from cclab_rig.types import Degrees, Seconds, TrialIndex, Volts
@@ -166,8 +166,11 @@ class CsvSampleSink:
 
     path: Path
     _buffer: list[Sample] = field(default_factory=list[Sample], init=False)
-    _writer: csv.DictWriter[str] | None = field(default=None, init=False)
-    _handle: object | None = field(default=None, init=False)
+    # The handle is typed, and the DictWriter is rebuilt per flush rather than
+    # stored. A DictWriter holds no buffered state of its own -- it is a thin
+    # formatter over the handle -- so recreating it costs nothing and leaves
+    # one attribute to keep consistent instead of two.
+    _handle: TextIO | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         """Open the file and write the header.
@@ -182,35 +185,35 @@ class CsvSampleSink:
             msg = f"cannot open sample file {self.path}: {exc}"
             raise StartupError(msg) from exc
         self._handle = handle
-        writer = csv.DictWriter(handle, fieldnames=list(COLUMNS))
-        writer.writeheader()
+        csv.DictWriter(handle, fieldnames=list(COLUMNS)).writeheader()
         handle.flush()
-        self._writer = writer
 
     def write(self, sample: Sample) -> None:
         """Buffer one sample in RAM (P1)."""
         self._buffer.append(sample)
 
     def flush(self) -> None:
-        """Append every buffered sample and fsync the handle.
+        """Append every buffered sample and push it to the OS.
 
         Called between trials. After it returns, at most the in-progress trial
         could be lost (P14).
         """
-        if self._writer is None or self._handle is None or not self._buffer:
+        handle = self._handle
+        if handle is None or not self._buffer:
             return
         rows = [s.as_row() for s in self._buffer]
         self._buffer.clear()
-        self._writer.writerows(rows)
-        self._handle.flush()  # type: ignore[attr-defined]
+        csv.DictWriter(handle, fieldnames=list(COLUMNS)).writerows(rows)
+        handle.flush()
 
     def close(self) -> None:
         """Flush and close. Safe to call twice (P14)."""
-        if self._handle is None:
+        handle = self._handle
+        if handle is None:
             return
         self.flush()
-        handle, self._handle, self._writer = self._handle, None, None
-        handle.close()  # type: ignore[attr-defined]
+        self._handle = None
+        handle.close()
 
     def __enter__(self) -> Self:
         """Enter a context that guarantees :meth:`close`."""

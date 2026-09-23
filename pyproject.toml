@@ -75,7 +75,14 @@ ignore = [
 "src/cclab_rig/eye/eyna.py" = ["ARG002"]
 "src/cclab_rig/rig/mcc.py" = ["ARG002"]
 # Runnable scripts; printing is their interface.
-"templates/*" = ["INP001", "T201"]
+#
+# C901/PLR0912 measure the wrong thing for a state machine. An exhaustive
+# `match` over a state enum is *supposed* to have exactly one branch per state,
+# and that shape is the point: it is what `assert_never` checks and what makes
+# a task readable top to bottom. Splitting it into per-state handlers to satisfy
+# a branch count would trade the readability the template exists to demonstrate
+# for a number. Library code keeps both rules.
+"templates/*" = ["INP001", "T201", "C901", "PLR0912"]
 # The CLI's entire job is printing to a terminal. T201 is the right default for
 # a library and exactly wrong for the one module that is a command.
 "src/cclab_rig/cli.py" = ["T201"]

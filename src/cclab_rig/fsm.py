@@ -131,6 +131,7 @@ class Trial[S: StrEnum]:
         t: Seconds,
         pulse: LineSet | None = None,
         code: EventCode | None = None,
+        t_pulse: Seconds | None = None,
     ) -> None:
         """Enter ``new``, logging the transition. The choke point (P8).
 
@@ -141,9 +142,13 @@ class Trial[S: StrEnum]:
         Args:
             new: State to enter.
             t: Measured time of the change.
-            pulse: Lines to assert. Emission is the caller's job when no code
-                route is configured; this records what was asserted.
+            pulse: Lines the caller asserted. This method does **not** fire
+                them -- it records what happened. Pass ``t_pulse`` with it, or
+                the log will claim a TTL with no time, which reads downstream
+                as a pulse that never reached the neural record.
             code: Event code to emit through the configured route.
+            t_pulse: Measured return time of a pulse the caller fired. Ignored
+                when ``code`` is given, since the route reports its own.
 
         Raises:
             TrialStateError: If ``new`` is the current state. A self
@@ -161,7 +166,6 @@ class Trial[S: StrEnum]:
             )
             raise TrialStateError(msg)
 
-        t_pulse: Seconds | None = None
         if code is not None and self._codes is not None:
             t_pulse = self._codes.emit(code)
 

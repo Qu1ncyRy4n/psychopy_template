@@ -56,7 +56,13 @@ from cclab_rig.types import Degrees, Seconds, TrialIndex
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from enum import StrEnum
 
-__all__ = ["DebugConfig", "Session", "SessionPaths", "open_session"]
+__all__ = [
+    "DebugConfig",
+    "Session",
+    "SessionPaths",
+    "close_session",
+    "open_session",
+]
 
 TrackerName = Literal["eyelink", "mouse", "eyna"]
 CodeRoute = Literal["lines", "external"]
@@ -412,11 +418,16 @@ def open_session(  # noqa: PLR0913 - every parameter is keyword-only and names
         # EyeLink timeout, an unhandled error (P14). Each step is independent
         # so one failure cannot prevent the others -- a tracker that will not
         # stop must not cost us the event file.
-        _teardown(session)
+        close_session(session)
 
 
-def _teardown(session: Session) -> None:
+def close_session(session: Session) -> None:
     """Flush and release everything, never raising.
+
+    Public because :class:`Session` is: a caller that builds one directly --
+    which tests and any future alternative runner do -- needs the same
+    teardown guarantee that :func:`open_session` provides automatically.
+    Calling it twice is safe.
 
     Ordering is deliberate: flush the data first, then release hardware. If
     releasing throws, the data is already safe.
