@@ -17,20 +17,21 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · **⛔** blocked
 
 ## Where this stands — 2026-09-23
 
-**Stages 0, 1 and 2 are complete.** 33 of 46 items done. The library, the CLI
-and one runnable template exist and are green under the full gate: `ruff format`
-+ `ruff check` (`select = ["ALL"]`), `mypy --strict` with `disallow_any_explicit`,
-`pyright` strict, and 190 tests, in about 1.4 s.
+**Stages 0, 1 and 2 are complete**, and stage 3 has its first template. The
+library, the CLI, one runnable task and a session verifier exist and are green
+under the full gate: `ruff format` + `ruff check` (`select = ["ALL"]`),
+`mypy --strict` with `disallow_any_explicit`, `pyright` strict, and 235 tests,
+in about 2.2 s.
 
 What that does **not** mean. Nothing here has touched an NI card, an EyeLink or
 an animal. `rig/nidaq.py` is type-checked and reviewed, never executed — there
 is no NI simulator and a mock would only assert we call the API we chose to
 call. The premise the whole repo rests on, that PsychoPy's timing matches
 Psychtoolbox's, is still unmeasured and is `mat_vs_py_bench`'s job. Read the
-green gate as "no failure remains that static analysis could have caught", which
-is exactly what `TOOLCHAIN.md` claims and no more.
+green gate as "no failure remains that static analysis could have caught",
+which is exactly what `TOOLCHAIN.md` claims and no more.
 
-Three defects were found by *running* things rather than reasoning about them,
+Four defects were found by *running* things rather than reasoning about them,
 which is the argument for the headless-verification rule above:
 
 - `gap_ms` defaulted to 0 where `cclabReward` defaults to 50, which would have
@@ -38,10 +39,19 @@ which is the argument for the headless-verification rule above:
 - `--dummy` did not select the dummy wiring map, so the flag needed a second
   flag to work (P12 half kept).
 - a transition carrying a pulse recorded no `t_pulse`, which downstream reads
-  as a TTL missing from the neural record.
+  as a TTL missing from the neural record. `cclab session verify` now fails on
+  it, and that check is why the verifier exists.
+- the frame loop free-ran off-rig, writing 5.6 M sample rows for five trials.
 
-Remaining work is 0.5, 2.5, 2.6, 3.2–3.4, P.5–P.6, and the five B items, which
-need a person rather than a keyboard.
+Remaining work is **2.6** (preflight), **3.2b** (the free-viewing template) and
+**3.3** (`display.py`). The last two need PsychoPy, which is not installed
+here, and 3.2b additionally waits on exp_01's own open question about clip
+duration — building a playlist against a guessed `clipDur` would be the wrong
+kind of done.
+
+Everything else open is a **B item**: it needs a person, not a keyboard. Those
+five should go out before the next implementation session, because three of
+them gate work that is otherwise ready.
 
 ---
 
@@ -193,13 +203,30 @@ first-year grad student can read top to bottom.*
 - [x] **3.1** `templates/minimal_fixation.py` — fixate, hold, reward, ITI.
       *Verify:* runs headless under `--dummy --mock-tracker` to completion and
       writes a contract-valid session; line count asserted in a test.
-- [ ] **3.2** `templates/freeview_movie.py` — the exp_01 shape, as the
-      migration proof.
-      *Verify:* same, plus `cclab session verify` passes.
+- [x] **3.2a** `sequence.py` — de Bruijn counterbalancing, the mechanism
+      exp_01 rests on. Generalised past `buildSequence.m`'s hardcoded
+      3-symbol cycle to any alphabet and order.
+      *Verify:* 19 tests; every ordered pair exactly once for k=2..5, and
+      relabel-and-rotate shown to preserve balance.
+- [ ] **3.2b** `templates/freeview_movie.py` — the exp_01 shape, as the
+      migration proof. Needs the playlist builder (parent video pools,
+      per-category clip durations, seek offsets) on top of `sequence.py`, and
+      a way to present a movie.
+      *Verify:* runs headless with a null player; `cclab session verify`
+      passes; segment provenance (`SourceFile`, `ClipStart_s`) recoverable
+      from the event log.
+      **⛔ Partly blocked on 3.3,** and on exp_01's own open question: clip
+      duration is undecided until `cuts.csv` is built, and the current belief
+      that undirected videos cut every 6 s is n=1 per category. Building the
+      playlist against a guessed `clipDur` would be the wrong kind of done.
 - [ ] **3.3** `display.py` — PsychoPy window, deg↔pix. **Check
       `archive-ref/cclab-matlab-tools/pixdegcvt.m` first**; do not reinvent the
+      conversion. Note `eye/eyelink.py`'s `ScreenGeometry` already does deg↔pix
+      with `atan2`; `display.py` should use it rather than add a second
       conversion.
       *Verify:* deg↔pix round-trip against values computed from `pixdegcvt.m`.
+      **⛔ PsychoPy is not installed here**, so this cannot be written against
+      a real window on this machine.
 - [x] **3.4** `README.md` for the repo — written last, describing what exists.
 
 ---
