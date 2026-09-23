@@ -28,6 +28,9 @@ eyelink = []
 # devShell instead, which is also where rust-toolchain.md says tools belong.
 dev = ["pytest>=8", "mypy>=1.11", "ruff>=0.6", "beartype>=0.19"]
 
+[project.scripts]
+cclab = "cclab_rig.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -73,6 +76,9 @@ ignore = [
 "src/cclab_rig/rig/mcc.py" = ["ARG002"]
 # Runnable scripts; printing is their interface.
 "templates/*" = ["INP001", "T201"]
+# The CLI's entire job is printing to a terminal. T201 is the right default for
+# a library and exactly wrong for the one module that is a command.
+"src/cclab_rig/cli.py" = ["T201"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
