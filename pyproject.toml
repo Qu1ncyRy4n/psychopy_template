@@ -1,0 +1,111 @@
+[project]
+name = "cclab-rig"
+version = "0.0.1"
+description = "PsychoPy/Python experiment stack for the UC Davis Cognitive Control Lab"
+requires-python = ">=3.12"
+
+# Nothing here on purpose. The core -- config parsing, the state machine, the
+# event and sample choke points -- is pure stdlib, so it imports and tests on a
+# laptop with no rig, no PsychoPy and no NI driver. Everything needing hardware
+# or a window sits behind an extra. See spec/TOOLCHAIN.md.
+dependencies = []
+
+[project.optional-dependencies]
+# Runtime type enforcement at API boundaries. Separated so the rig can omit it,
+# though the measured cost is 127 ns/call and it is banned from the frame loop
+# regardless. See spec/TOOLCHAIN.md "beartype, and where it is banned".
+checked = ["beartype>=0.19"]
+display = ["psychopy>=2024.1"]
+rig = ["nidaqmx>=0.9"]
+samples = ["pyarrow>=15"]
+# pylink ships with the EyeLink Developers Kit, not PyPI. Declared for
+# documentation; installed out of band on the rig.
+eyelink = []
+
+[dependency-groups]
+# pyright is deliberately absent: the PyPI package bootstraps Node at first run
+# and fails in a sandbox (RuntimeError: nodeenv failed). It comes from the Nix
+# devShell instead, which is also where rust-toolchain.md says tools belong.
+dev = ["pytest>=8", "mypy>=1.11", "ruff>=0.6", "beartype>=0.19"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cclab_rig"]
+
+[tool.ruff]
+line-length = 88
+src = ["src", "tests", "templates"]
+target-version = "py312"
+# Ruff formats Python code blocks inside Markdown. Useful in principle, but it
+# rewrites prose documents on every `just fmt` and the churn buries real diffs.
+# Specs are reviewed as prose; their code blocks are illustrative.
+extend-exclude = ["spec", "*.md"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D203",   # conflicts with D211; one blank-line-before-class rule must win
+    "D213",   # conflicts with D212; one multi-line-summary rule must win
+    "COM812", # trailing-comma rules conflict with the formatter
+    "ISC001", # implicit-str-concat conflicts with the formatter
+    "CPY001", # would require a copyright header on every file
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Asserts and literal values are the point of a test.
+"tests/*" = ["S101", "PLR2004", "ANN", "D103", "INP001"]
+# Declared stubs: arguments document the future signature (P11).
+"src/cclab_rig/eye/eyna.py" = ["ARG002"]
+"src/cclab_rig/rig/mcc.py" = ["ARG002"]
+# Runnable scripts; printing is their interface.
+"templates/*" = ["INP001", "T201"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+disallow_any_explicit = true
+# ignore-without-code turns `# type: ignore` from an escape hatch into a
+# greppable, named exception.
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+# `templates` joins this list at stage 3, when the first one exists. mypy errors
+# on a directory containing no .py files.
+files = ["src", "tests"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["nidaqmx.*", "psychopy.*", "pylink.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"
+
+# pytest's decorators are untyped, so strict mode reports every use of
+# `parametrize` and `raises`. Test *bodies* are still checked; only the
+# third-party-shaped noise is suppressed.
+[[tool.pyright.executionEnvironments]]
+root = "tests"
+reportUnknownMemberType = false
+reportUntypedFunctionDecorator = false
+reportMissingParameterType = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.uv]
+package = true
