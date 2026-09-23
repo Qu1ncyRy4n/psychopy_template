@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Literal
 
 from cclab_rig.errors import RigConfigError
-from cclab_rig.types import LineSet, Volts
+from cclab_rig.types import AxisPos, LineSet, Volts
 
 __all__ = [
     "ENV_VAR",
@@ -59,6 +59,9 @@ _DEVICES: frozenset[str] = frozenset({"ni", "mcc", "none"})
 ENV_VAR = "CCLAB_RIG_CONFIG"
 
 _MIN_FIELDS = 3
+
+#: A calibrated joystick axis carries exactly two measured voltages.
+_CALIB_VALUES = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +89,42 @@ class Channel:
     def is_dummy(self) -> bool:
         """Whether this line is configured for dummy mode (P12)."""
         return self.device == "none"
+
+    def threshold(self, volts: Volts) -> AxisPos:
+        """Threshold a joystick voltage to one of 1, 0, -1.
+
+        A faithful port of ``getJoyPos`` in ``cclabJoystickPos.m``, including
+        its sign convention: the *order* of the two calibration values encodes
+        which direction is positive. If the second value exceeds the first the
+        axis is inverted. The lab's comment is "return L=1, C=0, or R=-1".
+
+        Args:
+            volts: The measured voltage on this axis.
+
+        Returns:
+            1 or -1 past either calibration threshold, 0 between them.
+
+        Raises:
+            RigConfigError: If this channel has no calibration pair. The real
+                ``dummy.txt`` ships joystick lines with none, so callers must
+                not assume every joystick axis is calibrated.
+        """
+        if len(self.calib) != _CALIB_VALUES:
+            msg = (
+                f"channel {self.label!r} has {len(self.calib)} calibration "
+                f"value(s); thresholding needs exactly {_CALIB_VALUES}. "
+                f"Measure them on the rig -- they are physical facts, not "
+                f"defaults."
+            )
+            raise RigConfigError(msg)
+        first, second = self.calib
+        sign: AxisPos = -1 if second > first else 1
+        hi, lo = max(first, second), min(first, second)
+        if volts >= hi:
+            return sign
+        if volts >= lo:
+            return 0
+        return -1 if sign == 1 else 1
 
 
 @dataclass(frozen=True, slots=True)

@@ -12,9 +12,14 @@ is expected is a static error. See ``spec/TOOLCHAIN.md``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, NewType, override
+from typing import Final, Literal, NewType, override
 
 __all__ = [
+    "DEFAULT_GAP_MS",
+    "DEFAULT_MARGIN_MS",
+    "DEFAULT_PULSE_MS",
+    "REWARD_RATE_HZ",
+    "REWARD_VOLTS",
     "Degrees",
     "EventCode",
     "JoystickPos",
@@ -51,6 +56,28 @@ TrialIndex = NewType("TrialIndex", int)
 #: One joystick axis, thresholded against its calibration voltages.
 #: Matches ``cclabJoystickPos()``, which returns one of 1, 0, -1.
 AxisPos = Literal[-1, 0, 1]
+
+#: Default TTL pulse width, matching ``cclabPulse``'s own default of 1 ms.
+#: A module-level constant rather than an inline ``Millis(1.0)`` default,
+#: because a constructor call in a default argument is evaluated once at
+#: definition time and shared (ruff B008).
+DEFAULT_PULSE_MS: Final[Millis] = Millis(1.0)
+
+#: Silence between repeated reward deliveries. This is **50, not 0**:
+#: ``cclabReward(msec, n=1, gap=50)``. An earlier draft of this library assumed
+#: 0, which would have run the pump continuously across repeats and delivered
+#: n times the intended volume in one unbroken pour.
+DEFAULT_GAP_MS: Final[Millis] = Millis(50.0)
+
+#: Leading and trailing 0 V padding on the reward waveform.
+#: ``addParameter(p, 'margin', 50)`` in ``cclabReward.m``.
+DEFAULT_MARGIN_MS: Final[Millis] = Millis(50.0)
+
+#: The buffered analog output rate for the reward waveform.
+REWARD_RATE_HZ: Final[float] = 5000.0
+
+#: Full scale reward output; ``write(g_dio.reward.daq, 5*s)``.
+REWARD_VOLTS: Final[Volts] = Volts(5.0)
 
 
 @dataclass(frozen=True, slots=True)
