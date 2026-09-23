@@ -1,7 +1,11 @@
 # cclab-rig — specification
 
-Status: **draft**. Nothing below is built yet. Timing validation lives in
-its own repo, `../mat_vs_py_bench` (a sibling checkout), and gates all of it.
+Status: **the library is built; the rig claim is not.** Everything in
+`src/cclab_rig/` exists, passes ruff + mypy + pyright strict, and is covered by
+tests that run headless. What remains unproven is the thing this whole repo is
+contingent on -- that PsychoPy timing matches Psychtoolbox on the actual rig.
+That is measured by `../mat_vs_py_bench` (a sibling checkout), which depends on
+nothing here, and until it passes none of this should collect real data.
 
 ## Purpose
 
@@ -99,24 +103,39 @@ about which BNC is which. One file, one truth.
 
 ## Architecture
 
+As built. Two names changed from the original proposal and the code is now the
+authority: the hardware package is `rig/` rather than `io/`, and the state
+machine is `fsm.py` rather than `trial.py`.
+
 ```
 src/cclab_rig/
-  io/base.py        Protocol: pulse, reward, joystick, close
-  io/nidaq.py       nidaqmx backend
-  io/dummy.py       logs calls, no hardware
-  io/config.py      cfg/*.txt parser
+  types.py          NewType per united quantity; LineSet, JoystickPos
+  errors.py         CclabRigError; StartupError vs HardwareError (P16)
+  clock.py          the only timestamp source, monotonic (P2/P3)
+  rig/config.py     cfg/*.txt parser, code_table(), joystick thresholding
+  rig/base.py       Protocols: DigitalIO, EventCodeEmitter; reward_waveform()
+  rig/dummy.py      records calls, no hardware
+  rig/nidaq.py      nidaqmx backend
+  rig/_nidaqmx.py   typed seam over the untyped driver
+  rig/mcc.py        declared stub (P11)
+  rig/codes.py      LineWordCodes | ExternalCodes | SerialCodes -- the Q4 seam
   eye/base.py       Protocol: start, stop, gaze, message, calibrate
-  eye/eyelink.py    pylink backend
-  eye/mouse.py      dummy backend (mouse position as gaze)
-  eye/eyna.py       stubs, all NotImplementedError
-  trial.py          state machine + event log choke point
-  samples.py        continuous stream choke point
-  log.py            JSONL diagnostic logging
-  display.py        deg<->pix, window with verified timing
+  eye/eyelink.py    pylink backend; ScreenGeometry does deg<->pix
+  eye/mouse.py      dummy backend, injected position source
+  eye/eyna.py       declared stub (P11)
+  fsm.py            Trial[S: StrEnum]; the event choke point (P8)
+  events.py         Event, EventSink, CSV writer
+  samples.py        Sample, SampleSink, CSV writer
+  paradigm.py       Paradigm Protocol; projection onto CCLabDataOrg 5.4
+  session.py        Session, open_session(), SessionPaths, DebugConfig
   cli.py            uv run cclab ...
-templates/          example experiments
+templates/          runnable example experiments
 spec/               this
 ```
+
+Deliberately absent, not forgotten: `display.py` (a PsychoPy window -- deg<->pix
+already lives in `eye/eyelink.py` as `ScreenGeometry`, and a window belongs with
+the first task that needs one) and `log.py` (JSONL diagnostics, P7).
 
 Build order is **benchmarks first, library extracted from them**.
 `../mat_vs_py_bench` deliberately does not depend on this repo -- only on `nidaqmx`,
