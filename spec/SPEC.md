@@ -49,31 +49,48 @@ language, and irrelevant to the 5ms budget. The 5ms budget is about
 
 ### Config: `cfg/*.txt`
 
-The lab already has a wiring map, and we will keep reading it rather than
-inventing a new format. It is tab-separated, one line per channel:
+The lab already has a wiring map, and we keep reading it rather than inventing a
+new format. It is tab-separated, one line per channel, with `#` comments. This
+is `cfg/rig-right.txt` verbatim:
 
 ```
 j	reward	ni
 A	digout	ni	port0/line4
 B	digout	ni	port0/line3
-H	joystick	ni	ai0	2.901	2.092
+C	digout	ni	port0/line5
+D	digout	ni	port0/line7
+H	joystick	ni	ai0	3.8	1.2
 ```
 
 Columns: **label**, **kind**, **device**, **channel**, then for joystick axes two
 **calibration voltages**.
+
+Three corrections to what an earlier draft of this section claimed, all found by
+vendoring the real files as test fixtures. They matter because code was written
+against the wrong version:
+
+- `rig-right.txt` has **one** joystick axis, not two, calibrated `3.8 / 1.2`.
+  (An earlier draft invented `2.901 / 2.092`.)
+- the real `cfg/dummy.txt` ships joystick lines with **no calibration at all**,
+  so calibration cannot be a required field.
+- `cfg/mcc.txt` has digout lines with **no channel**, because MCC configures the
+  port globally (`g_dio.digout.port = 0`). A parser that required a channel on
+  every non-reward line would reject the lab's own config.
 
 What it is for, concretely:
 
 - **`A` → `port0/line4`** is a *wiring map*. The BNC connector on the breakout
   box is physically labelled "A". Code says `pulse("A")`; this file is the only
   place that knows "A" means pin `port0/line4`. Rewire the box, edit one line.
-- **`2.901` / `2.092`** are *measured joystick calibration voltages*. Someone
-  physically moved the joystick to the minimum displacement counting as "left",
-  read the voltmeter, and wrote down 2.901. These are physical facts about one
-  specific joystick.
+- **`3.8` / `1.2`** are *measured joystick calibration voltages*. Someone
+  physically moved the joystick to the threshold displacement, read the
+  voltmeter, and wrote them down. These are physical facts about one specific
+  joystick. Their **order** is load-bearing: `getJoyPos` derives the sign from
+  it, so swapping them inverts the axis.
 - **`device`** is `ni`, `mcc`, or `none`. `none` is dummy mode — same code path,
   no hardware. This is how off-rig development works today and it already
-  satisfies P12.
+  satisfies P12. `cclabInitDIO.m` refuses to mix `ni` and `none` in one file,
+  and so do we, at startup (P16).
 
 We parse this format directly in Python. No conversion, no TOML port. Reasons:
 the calibration numbers are measured values that must not be retyped; and during
@@ -110,7 +127,7 @@ means guessing.
 ## Lab data standard — where we fit
 
 The lab already has a drafted standard: **`CCLabDataOrg`**
-(`~/dev/research/CogCtrlLab/CCLabDataOrg`), covering directory hierarchy,
+(`~/dev/research/research_infra/CCLabDataOrg`), covering directory hierarchy,
 controlled vocabulary, a master `sessions.csv` index, and a per-task `task.mat`
 "grab-and-go" metafile built by `BuildRecordingMeta.m` from Kilosort output,
 synced event codes, and a behavioural `.mat`.

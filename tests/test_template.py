@@ -79,7 +79,6 @@ def run_session(root: Path, trials: int = 3) -> int:
     return status
 
 
-@pytest.mark.usefixtures("fast")
 def test_runs_headless_and_rewards_every_trial(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -98,7 +97,6 @@ def test_writes_the_three_contract_files(tmp_path: Path) -> None:
     assert (tmp_path / "raw" / "eyelink").is_dir()
 
 
-@pytest.mark.usefixtures("fast")
 def test_every_recorded_pulse_carries_a_measured_time(tmp_path: Path) -> None:
     """The defect this test exists for.
 
@@ -118,7 +116,6 @@ def test_every_recorded_pulse_carries_a_measured_time(tmp_path: Path) -> None:
         assert 0 <= sync_error < 0.05, f"implausible sync error {sync_error}"
 
 
-@pytest.mark.usefixtures("fast")
 def test_state_sequence_is_what_the_paradigm_describes(tmp_path: Path) -> None:
     """Every trial: wait_fix -> hold_fix -> reward -> iti, plus a reward mark."""
     run_session(tmp_path)
@@ -173,7 +170,6 @@ def test_metadata_records_the_event_code_table(tmp_path: Path) -> None:
     assert meta["n_trials"] == 3
 
 
-@pytest.mark.usefixtures("fast")
 def test_dummy_flag_alone_is_enough(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
