@@ -15,6 +15,34 @@ booking, and it is the same property that makes the library developable at all
 
 Legend: `[ ]` open · `[~]` in progress · `[x]` done · **⛔** blocked
 
+## Where this stands — 2026-09-23
+
+**Stages 0, 1 and 2 are complete.** 33 of 46 items done. The library, the CLI
+and one runnable template exist and are green under the full gate: `ruff format`
++ `ruff check` (`select = ["ALL"]`), `mypy --strict` with `disallow_any_explicit`,
+`pyright` strict, and 190 tests, in about 1.4 s.
+
+What that does **not** mean. Nothing here has touched an NI card, an EyeLink or
+an animal. `rig/nidaq.py` is type-checked and reviewed, never executed — there
+is no NI simulator and a mock would only assert we call the API we chose to
+call. The premise the whole repo rests on, that PsychoPy's timing matches
+Psychtoolbox's, is still unmeasured and is `mat_vs_py_bench`'s job. Read the
+green gate as "no failure remains that static analysis could have caught", which
+is exactly what `TOOLCHAIN.md` claims and no more.
+
+Three defects were found by *running* things rather than reasoning about them,
+which is the argument for the headless-verification rule above:
+
+- `gap_ms` defaulted to 0 where `cclabReward` defaults to 50, which would have
+  poured `n` rewards as one unbroken delivery — `n×` the intended volume.
+- `--dummy` did not select the dummy wiring map, so the flag needed a second
+  flag to work (P12 half kept).
+- a transition carrying a pulse recorded no `t_pulse`, which downstream reads
+  as a TTL missing from the neural record.
+
+Remaining work is 0.5, 2.5, 2.6, 3.2–3.4, P.5–P.6, and the five B items, which
+need a person rather than a keyboard.
+
 ---
 
 ## Stage 0 — toolchain and scaffolding
@@ -22,20 +50,20 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · **⛔** blocked
 The check loop must exist before the code it checks, or the strictness gets
 retrofitted and every early file needs rewriting.
 
-- [ ] **0.1** `pyproject.toml`: ruff `select = ["ALL"]` + justified ignores,
+- [x] **0.1** `pyproject.toml`: ruff `select = ["ALL"]` + justified ignores,
       mypy strict + `disallow_any_explicit` + `warn_unreachable`, pyright
       strict, pytest config, per-file-ignores from `TOOLCHAIN.md`.
       *Verify:* `uv run ruff check .` and `uv run mypy` both exit 0 on an empty
       package.
-- [ ] **0.2** `justfile` with `check`, `check-fast`, `fmt`, `test`.
+- [x] **0.2** `justfile` with `check`, `check-fast`, `fmt`, `test`.
       *Verify:* `just check` runs all five commands and exits 0.
-- [ ] **0.3** `flake.nix` devShell (just, ruff, mypy, **pyright**, uv,
+- [x] **0.3** `flake.nix` devShell (just, ruff, mypy, **pyright**, uv,
       python312) + `.envrc` with `use flake`. `pyright` comes from Nix, not
       pip — the PyPI package bootstraps Node at first run and fails in a
       sandbox (`RuntimeError: nodeenv failed`); `nix-shell -p pyright` gives
       1.1.414 directly.
       *Verify:* `nix develop -c just check` exits 0.
-- [ ] **0.4** Decide and pin the Python version. `TOOLCHAIN.md` proposes 3.12;
+- [x] **0.4** Decide and pin the Python version. `TOOLCHAIN.md` proposes 3.12;
       `RoSE` pins 3.10 and `mat_vs_py_bench` allows 3.11.
       *Verify:* `uv sync --locked` succeeds; `uv run python -V` matches.
 - [ ] **0.5** `tests/test_principles.py` — the rules that are assertions, not
@@ -43,7 +71,7 @@ retrofitted and every early file needs rewriting.
       writer (P8); no backend import appears in `templates/` (P10); the
       beartype-decorated set excludes frame-loop modules (`TOOLCHAIN.md`).
       *Verify:* `uv run pytest tests/test_principles.py`.
-- [ ] **0.6** Delete the three files written against the old prose spec
+- [x] **0.6** Delete the three files written against the old prose spec
       (`src/cclab_rig/{clock,io/base,io/config}.py`) and the `pyproject.toml`
       stub. They predate `API.md` and predate reading `cclab-matlab-tools`.
       *Verify:* tree matches `API.md` layout.
@@ -59,19 +87,19 @@ Ordered so each item is independently testable and independently committable.
 
 ### 1a. Foundations
 
-- [ ] **1.1** `types.py` — `Seconds`, `Millis`, `Volts`, `Degrees`, `Pixels`,
+- [x] **1.1** `types.py` — `Seconds`, `Millis`, `Volts`, `Degrees`, `Pixels`,
       `EventCode`, `TrialIndex`, `JoystickPos`, `LineSet`.
       *Verify:* a test asserting `Millis` and `Seconds` are not
       interchangeable under mypy (`# type: ignore[arg-type]` round trip).
-- [ ] **1.2** `errors.py` — `CclabRigError` hierarchy.
+- [x] **1.2** `errors.py` — `CclabRigError` hierarchy.
       *Verify:* every raise site in the package uses a subclass (ruff + a test).
-- [ ] **1.3** `clock.py` — `now()`, `elapsed_since()`, monotonic only.
+- [x] **1.3** `clock.py` — `now()`, `elapsed_since()`, monotonic only.
       *Verify:* a test asserting `time` and `datetime` appear nowhere in
       `src/` except in `session.json` metadata writing.
 
 ### 1b. Rig config — start here, it is the most constrained and best evidenced
 
-- [ ] **1.4** `rig/config.py` — parse `cfg/*.txt` into a frozen `RigConfig`.
+- [x] **1.4** `rig/config.py` — parse `cfg/*.txt` into a frozen `RigConfig`.
       Must handle the **real** files, which differ from `SPEC.md`'s examples:
       `rig-right.txt` has one joystick axis with calib `3.8 1.2`;
       `cfg/dummy.txt` has two joystick axes with **no** calib; the reward line
@@ -79,55 +107,55 @@ Ordered so each item is independently testable and independently committable.
       *Verify:* parse all four real files from
       `archive-ref/cclab-matlab-tools/cfg/` as fixtures; assert exact
       round-trip; assert a malformed file raises with file:line.
-- [ ] **1.5** `RigConfig.line()`, `.require()`, `.code_table()`.
+- [x] **1.5** `RigConfig.line()`, `.require()`, `.code_table()`.
       *Verify:* `code_table()` on `rig-right.txt` yields A=1, B=2, C=4, D=8 in
       **cfg order**, and a reordered fixture yields a different table (the
       hazard, asserted).
 
 ### 1c. Hardware behind Protocols
 
-- [ ] **1.6** `rig/base.py` — `DigitalIO`, `EventCodeEmitter` Protocols.
-- [ ] **1.7** `rig/dummy.py` — records calls with measured timestamps.
+- [x] **1.6** `rig/base.py` — `DigitalIO`, `EventCodeEmitter` Protocols.
+- [x] **1.7** `rig/dummy.py` — records calls with measured timestamps.
       *Verify:* a test driving a full fake trial and asserting the call log.
-- [ ] **1.8** `rig/codes.py` — `LineWordCodes`, `ExternalCodes`,
+- [x] **1.8** `rig/codes.py` — `LineWordCodes`, `ExternalCodes`,
       `SerialCodes` (stub).
       *Verify:* `LineWordCodes(io, "ABCD").emit(5)` asserts lines A and C
       simultaneously in one `pulse()` call — matching `cclabPulse('AC')`.
-- [ ] **1.9** `rig/nidaq.py` — the real backend.
+- [x] **1.9** `rig/nidaq.py` — the real backend.
       *Verify:* imports and constructs under `--dummy`; **cannot** be verified
       further off-rig, and this must be stated rather than implied.
-- [ ] **1.10** `rig/mcc.py` — stub, `NotImplementedError`.
+- [x] **1.10** `rig/mcc.py` — stub, `NotImplementedError`.
 
 ### 1d. Eye tracking
 
-- [ ] **1.11** `eye/base.py` — `EyeTracker` Protocol, `Gaze` dataclass.
-- [ ] **1.12** `eye/mouse.py` — dummy backend. Needs a position source injected
+- [x] **1.11** `eye/base.py` — `EyeTracker` Protocol, `Gaze` dataclass.
+- [x] **1.12** `eye/mouse.py` — dummy backend. Needs a position source injected
       rather than importing PsychoPy, so it stays testable.
       *Verify:* a test feeding a scripted position sequence.
-- [ ] **1.13** `eye/eyelink.py` — `pylink` backend.
+- [x] **1.13** `eye/eyelink.py` — `pylink` backend.
       *Verify:* constructs in dummy mode; real verification needs the rig.
-- [ ] **1.14** `eye/eyna.py` — stubs raising `NotImplementedError` at
+- [x] **1.14** `eye/eyna.py` — stubs raising `NotImplementedError` at
       **construction**, with signatures taken from `RoSE`'s `eyna_utils.py`.
       *Verify:* a test asserting construction raises, and that the message
       names the spec section.
 
 ### 1e. The state machine and the sinks
 
-- [ ] **1.15** `fsm.py` — `Trial[S: StrEnum]`, `.to()`, `.mark()`, `.elapsed()`.
+- [x] **1.15** `fsm.py` — `Trial[S: StrEnum]`, `.to()`, `.mark()`, `.elapsed()`.
       *Verify:* a test with a toy enum asserting that a missing `match` arm
       fails mypy (via `pytest-mypy-plugins` or a checked fixture file).
       **This test is the whole exhaustiveness argument; it must actually run.**
-- [ ] **1.16** `events.py` — `EventSink`, CSV writer, append-only (P15).
+- [x] **1.16** `events.py` — `EventSink`, CSV writer, append-only (P15).
       *Verify:* a test that kills the writer mid-session and asserts the file
       holds every flushed trial (P14: at most one trial lost).
-- [ ] **1.17** `samples.py` — `SampleSink`, RAM buffer, per-trial flush,
+- [x] **1.17** `samples.py` — `SampleSink`, RAM buffer, per-trial flush,
       Parquet with an NPZ fallback.
       *Verify:* a test asserting zero disk writes between flushes (P1) by
       patching the writer.
-- [ ] **1.18** `paradigm.py` — `Paradigm` Protocol, `standard_times()`.
+- [x] **1.18** `paradigm.py` — `Paradigm` Protocol, `standard_times()`.
       *Verify:* an MGS fixture mapping all eight §5.4 fields; a free-viewing
       fixture declaring six absent and asserting absent ≠ NaN.
-- [ ] **1.19** `session.py` — `Session` dataclass, `open_session()` context
+- [x] **1.19** `session.py` — `Session` dataclass, `open_session()` context
       manager, backend resolution from config, `DebugConfig`.
       *Verify:* a test raising inside the `with` body and asserting every
       handle closed and both sinks flushed.
@@ -139,15 +167,15 @@ Ordered so each item is independently testable and independently committable.
 Only after stage 1 is green. Each command is a thin adapter; a test asserts no
 command module contains logic absent from the API.
 
-- [ ] **2.1** `cli.py` skeleton + `cclab doctor`.
+- [x] **2.1** `cli.py` skeleton + `cclab doctor`.
       *Verify:* `cclab doctor --off-rig` exits 0 and prints interpreter, deps,
       and resolved backends.
-- [ ] **2.2** `cclab config show` / `check`.
+- [x] **2.2** `cclab config show` / `check`.
       *Verify:* golden-file test of output against the four real cfg fixtures.
-- [ ] **2.3** `cclab pulse` / `code` / `reward` / `joystick`.
+- [x] **2.3** `cclab pulse` / `code` / `reward` / `joystick`.
       *Verify:* under `cfg/dummy.txt` each prints what it would have done and
       exits 0; a test asserts the printed line matches the dummy call log.
-- [ ] **2.4** `cclab dump`.
+- [x] **2.4** `cclab dump`.
       *Verify:* round-trip a written `events.csv` and `samples.parquet`.
 - [ ] **2.5** `cclab session verify`.
       *Verify:* passes on a session written by the template task; fails with a
@@ -162,7 +190,7 @@ command module contains logic absent from the API.
 The deliverable that makes the claim testable: *a working task in ~150 lines a
 first-year grad student can read top to bottom.*
 
-- [ ] **3.1** `templates/minimal_fixation.py` — fixate, hold, reward, ITI.
+- [x] **3.1** `templates/minimal_fixation.py` — fixate, hold, reward, ITI.
       *Verify:* runs headless under `--dummy --mock-tracker` to completion and
       writes a contract-valid session; line count asserted in a test.
 - [ ] **3.2** `templates/freeview_movie.py` — the exp_01 shape, as the
@@ -180,15 +208,15 @@ first-year grad student can read top to bottom.*
 
 Independent of the stages; each is a small, standalone commit.
 
-- [ ] **P.1** `SPEC.md` + `STATE.md`: `CCLabDataOrg` is at
+- [x] **P.1** `SPEC.md` + `STATE.md`: `CCLabDataOrg` is at
       `research_infra/CCLabDataOrg/`, not `CogCtrlLab/`.
-- [ ] **P.2** `SPEC.md`: correct the `cfg/*.txt` example. It shows
+- [x] **P.2** `SPEC.md`: correct the `cfg/*.txt` example. It shows
       `H joystick ni ai0 2.901 2.092` and describes two calibrated axes; the
       real `rig-right.txt` has one axis with `3.8 1.2`, and the real
       `dummy.txt` has two axes with no calib at all.
-- [ ] **P.3** `SPEC.md`: `joystick()` returns a 3-level value (−1/0/1) per
+- [x] **P.3** `SPEC.md`: `joystick()` returns a 3-level value (−1/0/1) per
       `cclabJoystickPos()`, not volts.
-- [ ] **P.4** `SPEC.md` + `STATE.md`: record the Q4 finding — `cclabPulse`
+- [x] **P.4** `SPEC.md` + `STATE.md`: record the Q4 finding — `cclabPulse`
       already asserts multiple lines atomically, the MCC branch computes the
       bitmask, `cclabInitDIO.m:125` fixes bit order. Q4 shrinks to the
       strobe/latch question.

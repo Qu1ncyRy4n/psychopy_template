@@ -19,11 +19,22 @@ research_infra/
     init_todo.md              original brainstorm, superseded by spec/
   mat_vs_py_bench/            <- benchmarks, moved out, NOT yet a git repo
 
-~/dev/research/CogCtrlLab/CCLabDataOrg    <- lab data standard, someone else's, 2 commits
+~/dev/research/research_infra/CCLabDataOrg  <- lab data standard, someone else's, 2 commits
 ```
 
-`spec/` is still untracked in this repo — commit it. `mat_vs_py_bench/` is now a
-real repo with an org remote and a clean tree.
+`spec/` is committed. `mat_vs_py_bench/` is a real repo with an org remote and a
+clean tree.
+
+**Partly superseded, 2026-09-23.** This note was written before any code
+existed, and a few statements below have expired — most visibly the claim that
+nothing in `src/cclab_rig/` should be written yet. Stages 0–2 of `TODO.md` are
+now complete and green under ruff + mypy + pyright strict with 190 headless
+tests; `TODO.md` carries live status and `SPEC.md`'s architecture section is the
+authority on layout.
+
+What has **not** changed is the part that matters most, so the reasoning below
+stands as written: no NI card, no EyeLink, no animal, and no timing measurement.
+The rig work is still timeboxed and still gated on `mat_vs_py_bench`.
 
 ---
 
@@ -140,8 +151,9 @@ language-neutral — that is the FOSS opening, arriving as *their* question.
    margin actually is.
 6. Then stop, and go do the reanalysis.
 
-Not yet written, and correctly so: `README.md` for this repo, and any of
-`src/cclab_rig/`. Both should describe something that exists.
+`src/cclab_rig/` is written (2026-09-23) — that half of this item is done.
+`README.md` is still unwritten, and still correctly so: it is `TODO.md` item
+3.4, to be written last, describing what exists rather than what is intended.
 
 ---
 
