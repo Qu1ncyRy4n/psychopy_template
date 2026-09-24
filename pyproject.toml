@@ -88,6 +88,10 @@ ignore = [
 # The CLI's entire job is printing to a terminal. T201 is the right default for
 # a library and exactly wrong for the one module that is a command.
 "src/cclab_rig/cli.py" = ["T201"]
+# scripts/ holds runnable operator tooling, not library code: it is not a
+# package (INP001), printing is its interface (T201), and its small result
+# records need no docstring on every accessor (D102).
+"scripts/*" = ["INP001", "T201", "D102"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
