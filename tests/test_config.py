@@ -193,3 +193,29 @@ def test_comments_and_blank_lines_ignored() -> None:
         source="commented.txt",
     )
     assert list(cfg.channels) == ["A"]
+
+
+# --------------------------------------------------------------------------
+# Cross-platform input
+# --------------------------------------------------------------------------
+
+
+def test_crlf_line_endings_parse_identically() -> None:
+    r"""A config edited on Windows arrives with CRLF.
+
+    Notepad, a Git checkout with core.autocrlf=true, or a file copied off the
+    rig can all deliver \\r\\n. The parser strips per line so this works, but it
+    works by accident unless something pins it -- and the failure mode would be
+    a trailing \\r inside a channel name, which reads as "no channel labelled
+    'ai0\\r'" and sends someone hunting through the wrong file.
+    """
+    body = (
+        "j\treward\tni\t\nA\tdigout\tni\tport0/line4\nH\tjoystick\tni\tai0\t3.8\t1.2\n"
+    )
+    unix = parse_rig_config(body, source="unix.txt")
+    windows = parse_rig_config(body.replace("\n", "\r\n"), source="win.txt")
+
+    assert list(unix.channels) == list(windows.channels)
+    assert unix["A"].channel == windows["A"].channel == "port0/line4"
+    assert unix["H"].calib == windows["H"].calib == (3.8, 1.2)
+    assert unix.code_table() == windows.code_table()

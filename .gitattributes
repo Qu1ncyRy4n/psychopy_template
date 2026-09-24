@@ -1,0 +1,20 @@
+# Git for Windows defaults to core.autocrlf=true, which rewrites LF to CRLF on
+# checkout. For most files here that is harmless. For two kinds it is not.
+
+# The rig wiring maps are byte copies of the lab's own cfg/*.txt, and
+# tests/test_config.py says so. If Windows checkout rewrites their line
+# endings they stop being byte copies and the claim becomes false, even though
+# the parser tolerates CRLF (it strips per line). Pin them to LF so the
+# fixtures are identical on every platform.
+cfg/*.txt         text eol=lf
+tests/fixtures/** text eol=lf
+
+# Python, config and docs: normalise to LF in the repo, which is what every
+# tool here expects and what keeps diffs clean across the Mac, the Linux box
+# and the Windows rig.
+*.py    text eol=lf
+*.toml  text eol=lf
+*.nix   text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+justfile text eol=lf
